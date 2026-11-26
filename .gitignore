@@ -1,3 +1,6 @@
 /ProyectoDeProbabilidadYEstadistica/obj/
 /ProyectoDeProbabilidadYEstadistica/bin
 /publish
+# Artefactos de build de cualquier proyecto .NET (incluye ProyectoDeProbabilidadYEstadistica.Tests)
+**/bin/
+**/obj/

@@ -1,0 +1,120 @@
+@model ProyectoDeProbabilidadYEstadistica.Models.AnovaResultViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Resultado Anova";
+    var alphaText = Model.Alpha.ToString("0.##", CultureInfo.InvariantCulture);
+    var criticalText = Model.CriticalValue.ToString("0.####", CultureInfo.InvariantCulture);
+}
+
+<section class="content-card">
+    <div class="content-card__header">
+        <span class="eyebrow">Resultado</span>
+        <h1 class="section-title mb-2">Anova de un solo factor</h1>
+        <p class="muted-copy mb-0">Se muestra la tabla ANOVA con la descomposicion de la variabilidad, la decision sobre H0 y las graficas de la distribucion F y de las medias.</p>
+    </div>
+
+    <div class="result-panel">
+        <div class="content-card__formula mb-4">
+            <div><strong>@Model.Conclusion</strong></div>
+            <div>F = @Model.FStatisticText &middot; F critico (df1 = @Model.DegreesOfFreedomBetween, df2 = @Model.DegreesOfFreedomWithin) = @criticalText &middot; alpha = @alphaText</div>
+        </div>
+
+        @if (Model.IsDegenerate)
+        {
+            <div class="content-card__formula mb-4">
+                <div><strong>Nota:</strong> @Model.DegenerateNote</div>
+            </div>
+        }
+
+        <div class="metrics-grid mb-4">
+            <div class="metric-panel">
+                <span class="metric-label">Grupos (k)</span>
+                <strong class="metric-value">@Model.GroupCount</strong>
+            </div>
+            <div class="metric-panel">
+                <span class="metric-label">Observaciones (N)</span>
+                <strong class="metric-value">@Model.TotalObservations</strong>
+            </div>
+            <div class="metric-panel">
+                <span class="metric-label">Media global</span>
+                <strong class="metric-value">@Model.GrandMean.ToString("0.###", CultureInfo.InvariantCulture)</strong>
+            </div>
+            <div class="metric-panel">
+                <span class="metric-label">Estadistico F</span>
+                <strong class="metric-value">@Model.FStatisticText</strong>
+            </div>
+            <div class="metric-panel">
+                <span class="metric-label">Valor critico F</span>
+                <strong class="metric-value">@criticalText</strong>
+            </div>
+            <div class="metric-panel">
+                <span class="metric-label">p-value</span>
+                <strong class="metric-value">@Model.PValueText</strong>
+            </div>
+            <div class="metric-panel">
+                <span class="metric-label">Alpha</span>
+                <strong class="metric-value">@alphaText</strong>
+            </div>
+            <div class="metric-panel">
+                <span class="metric-label">Conclusion</span>
+                <strong class="metric-value">@Model.Conclusion</strong>
+            </div>
+        </div>
+
+        <h3 class="mt-4 mb-2 h5">Tabla ANOVA</h3>
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle text-center mb-0">
+                <thead class="table-light">
+                    <tr><th>Fuente</th><th>SS</th><th>df</th><th>MS</th><th>F</th><th>p-value</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.TableRows)
+                    {
+                        <tr>
+                            <th class="text-start">@row.Source</th>
+                            <td>@row.SumOfSquares</td>
+                            <td>@row.DegreesOfFreedom</td>
+                            <td>@row.MeanSquare</td>
+                            <td>@row.FStatistic</td>
+                            <td>@row.PValue</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <h3 class="mt-4 mb-2 h5">Resumen por grupo</h3>
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle text-center mb-0">
+                <thead class="table-light">
+                    <tr><th>Grupo</th><th>n</th><th>Media</th><th>s</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var group in Model.Groups)
+                    {
+                        <tr>
+                            <td>Grupo @group.Number</td>
+                            <td>@group.Size</td>
+                            <td>@group.Mean.ToString("0.###", CultureInfo.InvariantCulture)</td>
+                            <td>@group.StandardDeviation.ToString("0.###", CultureInfo.InvariantCulture)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <h3 class="mt-4 mb-2 h5">Distribucion F y region de rechazo</h3>
+        <div class="viz-panel overflow-auto">
+            @Html.Raw(Model.CurveSvg)
+        </div>
+
+        <h3 class="mt-4 mb-2 h5">Medias por grupo</h3>
+        <div class="viz-panel overflow-auto">
+            @Html.Raw(Model.MeansSvg)
+        </div>
+
+        <form asp-controller="Anova" asp-action="Index" method="get" class="mt-4">
+            <button type="submit" class="btn btn-primary">Regresar</button>
+        </form>
+    </div>
+</section>

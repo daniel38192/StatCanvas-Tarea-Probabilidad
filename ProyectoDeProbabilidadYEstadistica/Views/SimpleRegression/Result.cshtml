@@ -1,0 +1,140 @@
+@model ProyectoDeProbabilidadYEstadistica.Models.SimpleRegressionResultViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Resultado Regresion";
+    var alphaText = Model.Alpha.ToString("0.##", CultureInfo.InvariantCulture);
+    var criticalText = Model.CriticalValue is { } criticalValue ? criticalValue.ToString("0.####", CultureInfo.InvariantCulture) : "—";
+}
+
+<section class="content-card">
+    <div class="content-card__header">
+        <span class="eyebrow">Resultado</span>
+        <h1 class="section-title mb-2">Regresion lineal simple</h1>
+        <p class="muted-copy mb-0">Se muestra la recta de minimos cuadrados, la inferencia de los coeficientes, la descomposicion SSTO/SSE/SSR y las graficas de dispersion y residuos.</p>
+    </div>
+
+    <div class="result-panel">
+        <div class="content-card__formula mb-4">
+            <div><strong>@Model.Conclusion</strong></div>
+            <div>t = @(Model.TStatisticSlope is { } tSlope ? tSlope.ToString("0.####", CultureInfo.InvariantCulture) : "—") &middot; t critico (df = @Model.DegreesOfFreedom) = @criticalText &middot; alpha = @alphaText</div>
+        </div>
+
+        @if (Model.IsPerfectFit)
+        {
+            <div class="content-card__formula mb-4">
+                <div><strong>Nota:</strong> @Model.PerfectFitNote</div>
+            </div>
+        }
+
+        <div class="metrics-grid mb-4">
+            <div class="metric-panel">
+                <span class="metric-label">Pares (n)</span>
+                <strong class="metric-value">@Model.PairCount</strong>
+            </div>
+            <div class="metric-panel">
+                <span class="metric-label">Media de x</span>
+                <strong class="metric-value">@Model.MeanX.ToString("0.####", CultureInfo.InvariantCulture)</strong>
+            </div>
+            <div class="metric-panel">
+                <span class="metric-label">Media de y</span>
+                <strong class="metric-value">@Model.MeanY.ToString("0.####", CultureInfo.InvariantCulture)</strong>
+            </div>
+        </div>
+
+        <h3 class="mt-4 mb-2 h5">Coeficientes del modelo</h3>
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle text-center mb-0">
+                <thead class="table-light">
+                    <tr><th>Coeficiente</th><th>b</th><th>se(b)</th><th>t</th><th>p-value</th><th>IC</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var coefficient in Model.Coefficients)
+                    {
+                        <tr>
+                            <th class="text-start">@coefficient.Name</th>
+                            <td>@coefficient.EstimateText</td>
+                            <td>@coefficient.StandardErrorText</td>
+                            <td>@coefficient.TStatisticText</td>
+                            <td>@coefficient.PValueText</td>
+                            <td>@coefficient.IntervalText</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <h3 class="mt-4 mb-2 h5">Fuentes de variabilidad</h3>
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle text-center mb-0">
+                <thead class="table-light">
+                    <tr><th>Fuente</th><th>SS</th><th>df</th><th>MS</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.SourceRows)
+                    {
+                        <tr>
+                            <th class="text-start">@row.Source</th>
+                            <td>@row.SumOfSquares</td>
+                            <td>@row.DegreesOfFreedom</td>
+                            <td>@row.MeanSquare</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="metrics-grid mt-4 mb-4">
+            <div class="metric-panel">
+                <span class="metric-label">r</span>
+                <strong class="metric-value">@Model.Correlation.ToString("0.####", CultureInfo.InvariantCulture)</strong>
+            </div>
+            <div class="metric-panel">
+                <span class="metric-label">R2</span>
+                <strong class="metric-value">@Model.CoefficientOfDetermination.ToString("0.####", CultureInfo.InvariantCulture)</strong>
+            </div>
+            <div class="metric-panel">
+                <span class="metric-label">s (residuos)</span>
+                <strong class="metric-value">@Model.ResidualStandardDeviation.ToString("0.####", CultureInfo.InvariantCulture)</strong>
+            </div>
+            <div class="metric-panel">
+                <span class="metric-label">s2 (MSE)</span>
+                <strong class="metric-value">@Model.MeanSquareError.ToString("0.####", CultureInfo.InvariantCulture)</strong>
+            </div>
+        </div>
+
+        <div class="content-card__formula mb-4">
+            <div><strong>@Model.Equation</strong></div>
+            <div>b1 = Sxy / Sxx &middot; b0 = media de y − b1 * media de x &middot; SSTO = @Model.SumOfSquaresTotal.ToString("0.####", CultureInfo.InvariantCulture)</div>
+        </div>
+
+        @if (Model.Prediction is { } prediction)
+        {
+            <h3 class="mt-4 mb-2 h5">Prediccion en x0 = @prediction.XToPredictText</h3>
+            <div class="content-card__formula mb-2">
+                <div><strong>y-hat = @prediction.FittedValueText</strong></div>
+                <div>IC de la media (nivel @Model.ConfidenceText%): @prediction.MeanIntervalText (@prediction.MeanHalfWidthText) &middot; IP de la observacion: @prediction.ObservationIntervalText (@prediction.ObservationHalfWidthText)</div>
+            </div>
+
+            @if (prediction.IsExtrapolation)
+            {
+                <div class="content-card__formula mb-4">
+                    <div><strong>@prediction.ExtrapolationNote</strong></div>
+                </div>
+            }
+        }
+
+        <h3 class="mt-4 mb-2 h5">Dispersion y recta de regresion</h3>
+        <div class="viz-panel overflow-auto">
+            @Html.Raw(Model.ScatterSvg)
+        </div>
+
+        <h3 class="mt-4 mb-2 h5">Residuos frente a valores ajustados</h3>
+        <div class="viz-panel overflow-auto">
+            @Html.Raw(Model.ResidualsSvg)
+        </div>
+
+        <form asp-controller="SimpleRegression" asp-action="Index" method="get" class="mt-4">
+            <button type="submit" class="btn btn-primary">Regresar</button>
+        </form>
+    </div>
+</section>

@@ -1,0 +1,48 @@
+@model ProyectoDeProbabilidadYEstadistica.Models.AnovaInputViewModel
+@{
+    ViewData["Title"] = "Anova";
+}
+
+<section class="content-card content-card--narrow">
+    <div class="content-card__header">
+        <span class="eyebrow">Comparacion de grupos</span>
+        <h1 class="section-title mb-2">Anova de un solo factor</h1>
+        <p class="muted-copy mb-0">Ingresa una linea por grupo (valores separados por coma, tabulador o espacios), elige alpha y obten la tabla ANOVA, el estadistico F, el p-value y las graficas.</p>
+    </div>
+
+    <form asp-controller="Anova" asp-action="Calculate" method="post">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        <div class="mb-3">
+            <label asp-for="RawGroups" class="form-label">Grupos de datos (una linea por grupo, hasta 8 grupos)</label>
+            <textarea asp-for="RawGroups" class="form-control input-textarea" rows="6" placeholder="Ejemplo: 5, 7, 4, 6, 8 | 8, 10, 7, 9, 11 | 12, 14, 11, 13, 15"></textarea>
+            <span asp-validation-for="RawGroups" class="text-danger"></span>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="Alpha" class="form-label">Alpha</label>
+                <select asp-for="Alpha" class="form-select">
+                    <option value="0.05">0.05</option>
+                    <option value="0.10">0.10</option>
+                    <option value="0.15">0.15</option>
+                </select>
+                <span asp-validation-for="Alpha" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="content-card__formula mt-4">
+            <div><strong>F = MSB / MSW</strong></div>
+            <div>MSB = SSB / (k - 1) &middot; MSW = SSW / (N - k) &middot; rechazo si p &lt;= alpha o F &gt; F critico</div>
+        </div>
+
+        <div class="action-row mt-4">
+            <button type="submit" class="btn btn-primary">Calcular ANOVA</button>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

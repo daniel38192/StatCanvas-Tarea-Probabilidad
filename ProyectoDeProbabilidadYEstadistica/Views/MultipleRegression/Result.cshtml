@@ -1,0 +1,135 @@
+@model ProyectoDeProbabilidadYEstadistica.Models.MultipleRegressionResultViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Resultado Regresion Multiple";
+    var alphaText = Model.Alpha.ToString("0.##", CultureInfo.InvariantCulture);
+    var criticalText = Model.CriticalValue is { } criticalValue ? criticalValue.ToString("0.####", CultureInfo.InvariantCulture) : "—";
+    var adjustedText = Model.AdjustedCoefficientOfDetermination.ToString("0.####", CultureInfo.InvariantCulture);
+}
+
+<section class="content-card">
+    <div class="content-card__header">
+        <span class="eyebrow">Resultado</span>
+        <h1 class="section-title mb-2">Regresion lineal multiple</h1>
+        <p class="muted-copy mb-0">Se muestran los coeficientes estimados con su inferencia t, el F global de los predictores y la descomposicion SSTO/SSE/SSR del modelo con @Model.PredictorCount predictores.</p>
+    </div>
+
+    <div class="result-panel">
+        <div class="content-card__formula mb-4">
+            <div><strong>@Model.Conclusion</strong></div>
+            <div>F = @Model.FStatisticText &middot; p-value F = @Model.PValueText &middot; alpha = @alphaText &middot; t critico (df = @Model.DegreesOfFreedomError) = @criticalText</div>
+        </div>
+
+        @if (Model.IsPerfectFit)
+        {
+            <div class="content-card__formula mb-4">
+                <div><strong>Nota:</strong> @Model.PerfectFitNote</div>
+            </div>
+        }
+
+        <div class="content-card__formula mb-4">
+            <div><strong>@Model.Equation</strong></div>
+        </div>
+
+        <div class="metrics-grid mb-4">
+            <div class="metric-panel">
+                <span class="metric-label">Observaciones (n)</span>
+                <strong class="metric-value">@Model.RowCount</strong>
+            </div>
+            <div class="metric-panel">
+                <span class="metric-label">Predictores (k)</span>
+                <strong class="metric-value">@Model.PredictorCount</strong>
+            </div>
+            <div class="metric-panel">
+                <span class="metric-label">df del error</span>
+                <strong class="metric-value">@Model.DegreesOfFreedomError</strong>
+            </div>
+            <div class="metric-panel">
+                <span class="metric-label">s (residuos)</span>
+                <strong class="metric-value">@Model.ResidualStandardDeviation.ToString("0.####", CultureInfo.InvariantCulture)</strong>
+            </div>
+            <div class="metric-panel">
+                <span class="metric-label">R2</span>
+                <strong class="metric-value">@Model.CoefficientOfDetermination.ToString("0.####", CultureInfo.InvariantCulture)</strong>
+            </div>
+            <div class="metric-panel">
+                <span class="metric-label">R2 ajustado</span>
+                <strong class="metric-value">@adjustedText</strong>
+            </div>
+            <div class="metric-panel">
+                <span class="metric-label">F global</span>
+                <strong class="metric-value">@Model.FStatisticText</strong>
+            </div>
+            <div class="metric-panel">
+                <span class="metric-label">p-value F</span>
+                <strong class="metric-value">@Model.PValueText</strong>
+            </div>
+        </div>
+
+        <h3 class="mt-4 mb-2 h5">Coeficientes del modelo</h3>
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle text-center mb-0">
+                <thead class="table-light">
+                    <tr><th>Coeficiente</th><th>b</th><th>se(b)</th><th>t</th><th>p-value</th><th>IC</th><th>Conclusion</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var coefficient in Model.Coefficients)
+                    {
+                        <tr>
+                            <th class="text-start">@coefficient.Name</th>
+                            <td>@coefficient.EstimateText</td>
+                            <td>@coefficient.StandardErrorText</td>
+                            <td>@coefficient.TStatisticText</td>
+                            <td>@coefficient.PValueText</td>
+                            <td>@coefficient.IntervalText</td>
+                            <td>@coefficient.ConclusionText</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <h3 class="mt-4 mb-2 h5">Fuentes de variabilidad</h3>
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle text-center mb-0">
+                <thead class="table-light">
+                    <tr><th>Fuente</th><th>SS</th><th>df</th><th>MS</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.SourceRows)
+                    {
+                        <tr>
+                            <th class="text-start">@row.Source</th>
+                            <td>@row.SumOfSquares</td>
+                            <td>@row.DegreesOfFreedom</td>
+                            <td>@row.MeanSquare</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="content-card__formula mt-4 mb-4">
+            <div>beta = (X'X)^-1 X'y por Gauss-Jordan con pivoteo parcial &middot; SSTO = @Model.SumOfSquaresTotal.ToString("0.####", CultureInfo.InvariantCulture) &middot; SSE = @Model.SumOfSquaresError.ToString("0.####", CultureInfo.InvariantCulture) &middot; s2 = @Model.MeanSquareError.ToString("0.####", CultureInfo.InvariantCulture)</div>
+        </div>
+
+        @if (Model.Prediction is { } prediction)
+        {
+            <h3 class="mt-4 mb-2 h5">Prediccion en (x@string.Join(", x", Enumerable.Range(1, Model.PredictorCount))) = (@prediction.XToPredictText)</h3>
+            <div class="content-card__formula mb-4">
+                <div><strong>y-hat = @prediction.FittedValueText</strong></div>
+            </div>
+
+            @if (prediction.IsExtrapolation)
+            {
+                <div class="content-card__formula mb-4">
+                    <div><strong>@prediction.ExtrapolationNote</strong></div>
+                </div>
+            }
+        }
+
+        <form asp-controller="MultipleRegression" asp-action="Index" method="get" class="mt-4">
+            <button type="submit" class="btn btn-primary">Regresar</button>
+        </form>
+    </div>
+</section>

@@ -1,0 +1,124 @@
+@model ProyectoDeProbabilidadYEstadistica.Models.SampleSizeInputViewModel
+@{
+    ViewData["Title"] = "Tamano de muestra";
+}
+
+<section class="content-card content-card--narrow">
+    <div class="content-card__header">
+        <span class="eyebrow">Muestreo</span>
+        <h1 class="section-title mb-2">Tamano de muestra</h1>
+        <p class="muted-copy mb-0">Calcula el tamano de muestra n para estimar una media o una proporcion, con el factor de correccion poblacional cuando aplique.</p>
+    </div>
+
+    <form asp-controller="SampleSize" asp-action="Calculate" method="post">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        <div class="row g-3">
+            <div class="col-md-7">
+                <label asp-for="Goal" class="form-label">Objetivo del muestreo</label>
+                <select asp-for="Goal" id="Goal" class="form-select">
+                    <option value="media-sigma">Media con sigma conocida (z)</option>
+                    <option value="media-t">Media con s muestral (t)</option>
+                    <option value="proporcion">Proporcion (z)</option>
+                </select>
+                <span asp-validation-for="Goal" class="text-danger"></span>
+            </div>
+
+            <div class="col-md-5">
+                <label asp-for="ConfidenceLevel" class="form-label">Nivel de confianza</label>
+                <select asp-for="ConfidenceLevel" class="form-select">
+                    <option value="90">90%</option>
+                    <option value="95">95%</option>
+                    <option value="99">99%</option>
+                </select>
+                <span asp-validation-for="ConfidenceLevel" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="row g-3 mt-2">
+            <div class="col-md-6">
+                <label asp-for="MarginOfError" class="form-label">Margen de error (E)</label>
+                <input asp-for="MarginOfError" type="number" step="any" class="form-control" placeholder="Ejemplo: 3" />
+                <span asp-validation-for="MarginOfError" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="row g-3 mt-2" id="sigma-section">
+            <div class="col-md-6">
+                <label asp-for="PopulationSigma" class="form-label">Desviacion estandar poblacional (sigma)</label>
+                <input asp-for="PopulationSigma" type="number" step="any" class="form-control" placeholder="Ejemplo: 15" />
+                <span asp-validation-for="PopulationSigma" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="row g-3 mt-2" id="t-section">
+            <div class="col-md-6">
+                <label asp-for="SampleStdDev" class="form-label">Desviacion estandar muestral (s)</label>
+                <input asp-for="SampleStdDev" type="number" step="any" class="form-control" placeholder="Ejemplo: 15" />
+                <span asp-validation-for="SampleStdDev" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="row g-3 mt-2" id="proportion-section">
+            <div class="col-md-6">
+                <label asp-for="EstimatedProportion" class="form-label">Proporcion estimada (p)</label>
+                <input asp-for="EstimatedProportion" type="number" step="any" class="form-control" placeholder="Ejemplo: 0.5" />
+                <span asp-validation-for="EstimatedProportion" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="row g-3 mt-2">
+            <div class="col-md-6">
+                <label asp-for="PopulationSize" class="form-label">Tamano poblacional (N, opcional)</label>
+                <input asp-for="PopulationSize" type="number" step="1" class="form-control" placeholder="Ejemplo: 1000" />
+                <span asp-validation-for="PopulationSize" class="text-danger"></span>
+            </div>
+            <div class="col-md-6 d-flex align-items-end">
+                <p class="muted-copy mb-2">Si ingresas N se aplica el factor de correccion poblacional (FPC).</p>
+            </div>
+        </div>
+
+        <div class="content-card__formula mt-4">
+            <div id="formula-media-sigma"><strong>n = (z * sigma / E)^2</strong></div>
+            <div id="formula-media-t" class="d-none"><strong>n = (t * s / E)^2, arranque con z e iteracion sobre grados de libertad</strong></div>
+            <div id="formula-proporcion" class="d-none"><strong>n = z^2 * p * q / E^2</strong></div>
+        </div>
+
+        <div class="action-row mt-4">
+            <button type="submit" class="btn btn-primary">Calcular tamano de muestra</button>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            var goalSelect = document.getElementById('Goal');
+            var sections = {
+                'media-sigma': document.getElementById('sigma-section'),
+                'media-t': document.getElementById('t-section'),
+                'proporcion': document.getElementById('proportion-section')
+            };
+            var formulas = {
+                'media-sigma': document.getElementById('formula-media-sigma'),
+                'media-t': document.getElementById('formula-media-t'),
+                'proporcion': document.getElementById('formula-proporcion')
+            };
+
+            function refresh() {
+                var goal = goalSelect ? goalSelect.value : 'media-sigma';
+                Object.keys(sections).forEach(function (key) {
+                    sections[key].classList.toggle('d-none', key !== goal);
+                    formulas[key].classList.toggle('d-none', key !== goal);
+                });
+            }
+
+            if (goalSelect) {
+                goalSelect.addEventListener('change', refresh);
+                refresh();
+            }
+        })();
+    </script>
+}

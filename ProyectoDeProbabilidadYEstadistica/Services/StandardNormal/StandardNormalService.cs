@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using ProyectoDeProbabilidadYEstadistica.Models;
+using ProyectoDeProbabilidadYEstadistica.Services.Shared;
 
 namespace ProyectoDeProbabilidadYEstadistica.Services.StandardNormal;
 
@@ -386,82 +387,12 @@ public class StandardNormalService : IStandardNormalService
         return points;
     }
 
-    private static double StandardNormalPdf(double x)
-    {
-        return Math.Exp(-0.5d * x * x) / Math.Sqrt(2d * Math.PI);
-    }
+    // Delegacion: la implementacion vive en StatMath (material compartido).
+    private static double StandardNormalPdf(double x) => StatMath.StandardNormalPdf(x);
 
-    private static double StandardNormalCdf(double z)
-    {
-        return 0.5d * (1d + Erf(z / Math.Sqrt(2d)));
-    }
+    private static double StandardNormalCdf(double z) => StatMath.StandardNormalCdf(z);
 
-    private static double InverseStandardNormalCdf(double probability)
-    {
-        if (probability <= 0d || probability >= 1d)
-        {
-            throw new ArgumentOutOfRangeException(nameof(probability), "The probability must be between 0 and 1.");
-        }
-
-        const double a1 = -39.6968302866538d;
-        const double a2 = 220.946098424521d;
-        const double a3 = -275.928510446969d;
-        const double a4 = 138.357751867269d;
-        const double a5 = -30.6647980661472d;
-        const double a6 = 2.50662827745924d;
-
-        const double b1 = -54.4760987982241d;
-        const double b2 = 161.585836858041d;
-        const double b3 = -155.698979859887d;
-        const double b4 = 66.8013118877197d;
-        const double b5 = -13.2806815528857d;
-
-        const double c1 = -0.00778489400243029d;
-        const double c2 = -0.322396458041136d;
-        const double c3 = -2.40075827716184d;
-        const double c4 = -2.54973253934373d;
-        const double c5 = 4.37466414146497d;
-        const double c6 = 2.93816398269878d;
-
-        const double d1 = 0.00778469570904146d;
-        const double d2 = 0.32246712907004d;
-        const double d3 = 2.445134137143d;
-        const double d4 = 3.75440866190742d;
-
-        const double lowerRegion = 0.02425d;
-        const double upperRegion = 1d - lowerRegion;
-
-        if (probability < lowerRegion)
-        {
-            var q = Math.Sqrt(-2d * Math.Log(probability));
-            var numerator = (((((c1 * q) + c2) * q + c3) * q + c4) * q + c5) * q + c6;
-            var denominator = ((((d1 * q) + d2) * q + d3) * q + d4) * q + 1d;
-            return numerator / denominator;
-        }
-
-        if (probability > upperRegion)
-        {
-            var q = Math.Sqrt(-2d * Math.Log(1d - probability));
-            return -((((((c1 * q) + c2) * q + c3) * q + c4) * q + c5) * q + c6) /
-                    (((((d1 * q) + d2) * q + d3) * q + d4) * q + 1d);
-        }
-
-        var centeredProbability = probability - 0.5d;
-        var r = centeredProbability * centeredProbability;
-        var centralNumerator = (((((a1 * r) + a2) * r + a3) * r + a4) * r + a5) * r + a6;
-        var centralDenominator = (((((b1 * r) + b2) * r + b3) * r + b4) * r + b5) * r + 1d;
-        return centeredProbability * (centralNumerator / centralDenominator);
-    }
-
-    private static double Erf(double value)
-    {
-        var sign = Math.Sign(value);
-        var x = Math.Abs(value);
-        var t = 1d / (1d + (0.3275911d * x));
-        var polynomial = (((((1.061405429d * t) - 1.453152027d) * t) + 1.421413741d) * t - 0.284496736d) * t + 0.254829592d;
-        var approximation = 1d - (polynomial * t * Math.Exp(-x * x));
-        return sign * approximation;
-    }
+    private static double InverseStandardNormalCdf(double probability) => StatMath.InverseStandardNormalCdf(probability);
 
     private static string NormalizeAreaSide(string? areaSide)
     {

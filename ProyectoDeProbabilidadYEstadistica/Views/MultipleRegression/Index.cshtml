@@ -1,0 +1,58 @@
+@model ProyectoDeProbabilidadYEstadistica.Models.MultipleRegressionInputViewModel
+@{
+    ViewData["Title"] = "Regresion multiple";
+}
+
+<section class="content-card content-card--narrow">
+    <div class="content-card__header">
+        <span class="eyebrow">Ajuste lineal</span>
+        <h1 class="section-title mb-2">Regresion lineal multiple</h1>
+        <p class="muted-copy mb-0">Ingresa una linea por observacion (formato x1, x2, ..., y; separados por coma, tabulador o espacios; la respuesta y siempre es la ultima columna, hasta 4 predictores), elige alpha y obten los coeficientes con sus pruebas t, el F global y el R2 ajustado.</p>
+    </div>
+
+    <form asp-controller="MultipleRegression" asp-action="Calculate" method="post">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        <div class="mb-3">
+            <label asp-for="RawDataset" class="form-label">Matriz de datos (una fila por observacion, con y al final)</label>
+            <textarea asp-for="RawDataset" class="form-control input-textarea" rows="7" placeholder="1, 0, 3
+2, 1, 5
+3, 2, 8
+4, 3, 10"></textarea>
+            <span asp-validation-for="RawDataset" class="text-danger"></span>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="Alpha" class="form-label">Alpha</label>
+                <select asp-for="Alpha" class="form-select">
+                    <option value="0.05">0.05</option>
+                    <option value="0.10">0.10</option>
+                    <option value="0.15">0.15</option>
+                </select>
+                <span asp-validation-for="Alpha" class="text-danger"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="XToPredict" class="form-label">Predictores a predecir (x1, ..., xk, opcional)</label>
+                <input asp-for="XToPredict" type="text" class="form-control" placeholder="Ejemplo: 1, 1" />
+                <span asp-validation-for="XToPredict" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="content-card__formula mt-4">
+            <div><strong>y-hat = b0 + b1 * x1 + ... + bk * xk</strong></div>
+            <div>beta = (X transpuesta * X)^-1 * (X transpuesta * y) &middot; se(bj) = s * sqrt([(X transpuesta * X)^-1]jj) &middot; cada bj con t de Student (df = n - k - 1)</div>
+            <div>F global = (SSR / k) / (SSE / (n - k - 1)) &middot; R2aj = 1 - (1 - R2)(n - 1)/(n - k - 1)</div>
+        </div>
+
+        <div class="action-row mt-4">
+            <button type="submit" class="btn btn-primary">Calcular regresion</button>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

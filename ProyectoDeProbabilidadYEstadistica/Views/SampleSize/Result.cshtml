@@ -1,0 +1,92 @@
+@model ProyectoDeProbabilidadYEstadistica.Models.SampleSizeResultViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Resultado tamano de muestra";
+    var criticalText = Model.CriticalType == "t"
+        ? $"t = {Model.CriticalValue.ToString("0.####", CultureInfo.InvariantCulture)} (df = {Model.DegreesOfFreedom})"
+        : $"z = {Model.CriticalValue.ToString("0.####", CultureInfo.InvariantCulture)}";
+    var continuousLabel = Model.CriticalType == "t" ? "n0 continuo (arranque con z)" : "n0 continuo";
+    var ceiledLabel = Model.CriticalType == "t" ? "n0 arranque entero (techo)" : "n0 entero (techo)";
+}
+
+<section class="content-card">
+    <div class="content-card__header">
+        <span class="eyebrow">Resultado</span>
+        <h1 class="section-title mb-2">Tamano de muestra</h1>
+        <p class="muted-copy mb-0">Se muestra el n calculado, el valor critico usado y el margen de error recalculado con el n final.</p>
+    </div>
+
+    <div class="result-panel">
+        <div class="content-card__formula mb-4">
+            <div><strong>@Model.FormulaText</strong></div>
+        </div>
+
+        @if (Model.ProportionSubstituted)
+        {
+            <div class="content-card__formula mb-4">
+                <div><strong>Nota:</strong> @Model.ProportionNote</div>
+            </div>
+        }
+
+        <div class="metrics-grid">
+            <div class="metric-panel">
+                <span class="metric-label">Tamano de muestra final (n)</span>
+                <strong class="metric-value">@Model.AdoptedSampleSize</strong>
+            </div>
+            <div class="metric-panel">
+                <span class="metric-label">Objetivo</span>
+                <strong class="metric-value">@Model.GoalText</strong>
+            </div>
+            <div class="metric-panel">
+                <span class="metric-label">Nivel de confianza</span>
+                <strong class="metric-value">@Model.ConfidenceLevelText% (alpha = @Model.Alpha.ToString("0.##", CultureInfo.InvariantCulture))</strong>
+            </div>
+            <div class="metric-panel">
+                <span class="metric-label">Valor critico usado</span>
+                <strong class="metric-value">@criticalText</strong>
+            </div>
+            <div class="metric-panel">
+                <span class="metric-label">@continuousLabel</span>
+                <strong class="metric-value">@Model.ContinuousSampleSize.ToString("0.####", CultureInfo.InvariantCulture)</strong>
+            </div>
+            <div class="metric-panel">
+                <span class="metric-label">@ceiledLabel</span>
+                <strong class="metric-value">@Model.CeiledSampleSize.ToString("0.##", CultureInfo.InvariantCulture)</strong>
+            </div>
+            @if (Model.DegreesOfFreedom is { } degreesOfFreedom)
+            {
+                <div class="metric-panel">
+                    <span class="metric-label">Grados de libertad (n - 1)</span>
+                    <strong class="metric-value">@degreesOfFreedom</strong>
+                </div>
+                <div class="metric-panel">
+                    <span class="metric-label">Iteraciones de la rama t</span>
+                    <strong class="metric-value">@Model.Iterations</strong>
+                </div>
+            }
+            <div class="metric-panel">
+                <span class="metric-label">Margen de error recalculado con n final</span>
+                <strong class="metric-value">@Model.CheckedMarginOfError.ToString("0.####", CultureInfo.InvariantCulture)</strong>
+            </div>
+            @if (Model.PopulationSizeN is { } populationSize)
+            {
+                <div class="metric-panel">
+                    <span class="metric-label">Tamano poblacional N</span>
+                    <strong class="metric-value">@populationSize</strong>
+                </div>
+                <div class="metric-panel">
+                    <span class="metric-label">n sin FPC</span>
+                    <strong class="metric-value">@Model.FinalSampleSize</strong>
+                </div>
+                <div class="metric-panel">
+                    <span class="metric-label">n con FPC</span>
+                    <strong class="metric-value">@Model.FinalSampleSizeWithFpc</strong>
+                </div>
+            }
+        </div>
+
+        <form asp-controller="SampleSize" asp-action="Index" method="get" class="mt-4">
+            <button type="submit" class="btn btn-primary">Regresar</button>
+        </form>
+    </div>
+</section>

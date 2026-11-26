@@ -19,7 +19,7 @@
 
     <div class="hero-stats">
         <div class="stat-chip">
-            <strong>4 modulos</strong>
+            <strong>10 modulos</strong>
             <span>Calculos y visualizaciones en una sola app</span>
         </div>
         <div class="stat-chip">
@@ -72,5 +72,33 @@
         <strong>Problemas guiados</strong>
         <p>Resuelve una coleccion de ejercicios de distribucion normal y t-student.</p>
         <a class="btn btn-outline-primary mt-3" asp-controller="Problems" asp-action="Index">Abrir modulo</a>
+    </article>
+
+    <article class="feature-card">
+        <div class="feature-card__icon">N</div>
+        <strong>Tamano de muestra</strong>
+        <p>Calcula el n para una media o proporcion, con el factor de correccion por poblacion finita cuando aplique.</p>
+        <a class="btn btn-outline-primary mt-3" asp-controller="SampleSize" asp-action="Index">Abrir modulo</a>
+    </article>
+
+    <article class="feature-card">
+        <div class="feature-card__icon">A</div>
+        <strong>ANOVA</strong>
+        <p>Compara las medias de varios grupos con la prueba ANOVA de un solo factor: tabla de variacion, estadistico F y graficas de la decision.</p>
+        <a class="btn btn-outline-primary mt-3" asp-controller="Anova" asp-action="Index">Abrir modulo</a>
+    </article>
+
+    <article class="feature-card">
+        <div class="feature-card__icon">R</div>
+        <strong>Regresion simple</strong>
+        <p>Ajusta una recta por minimos cuadrados: coeficientes con pruebas t, intervalos para la media y la observacion y graficas de dispersion y residuos.</p>
+        <a class="btn btn-outline-primary mt-3" asp-controller="SimpleRegression" asp-action="Index">Abrir modulo</a>
+    </article>
+
+    <article class="feature-card">
+        <div class="feature-card__icon">M</div>
+        <strong>Regresion multiple</strong>
+        <p>Estima un modelo con varios predictores: coeficientes con pruebas t, F global de los predictores, R2 ajustado y prediccion puntual con advertencia de extrapolacion.</p>
+        <a class="btn btn-outline-primary mt-3" asp-controller="MultipleRegression" asp-action="Index">Abrir modulo</a>
     </article>
 </section>

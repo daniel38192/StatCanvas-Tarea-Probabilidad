@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using ProyectoDeProbabilidadYEstadistica.Models;
+using ProyectoDeProbabilidadYEstadistica.Services.Shared;
 
 namespace ProyectoDeProbabilidadYEstadistica.Services.TStudent;
 
@@ -13,39 +14,7 @@ public class TStudentService : ITStudentService
 
     public CalculationResult<IReadOnlyList<double>> TryParseValues(string rawValues)
     {
-        var errors = new Dictionary<string, List<string>>();
-
-        if (string.IsNullOrWhiteSpace(rawValues))
-        {
-            AddError(errors, nameof(TStudentInputViewModel.RawValues), "Ingresa una coleccion de datos observados.");
-            return CalculationResult<IReadOnlyList<double>>.Failure(errors);
-        }
-
-        var parsedValues = rawValues
-            .Split([',', ';', '\n', '\r', '\t', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(token => double.TryParse(token, NumberStyles.Float | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var invariantValue)
-                ? (Success: true, Value: invariantValue)
-                : double.TryParse(token, NumberStyles.Float | NumberStyles.AllowLeadingSign, CultureInfo.CurrentCulture, out var currentCultureValue)
-                    ? (Success: true, Value: currentCultureValue)
-                    : (Success: false, Value: 0d))
-            .ToList();
-
-        if (parsedValues.Count == 0 || parsedValues.All(item => !item.Success))
-        {
-            AddError(errors, nameof(TStudentInputViewModel.RawValues), "No fue posible interpretar los valores numericos.");
-        }
-
-        if (parsedValues.Any(item => !item.Success))
-        {
-            AddError(errors, nameof(TStudentInputViewModel.RawValues), "Solo se permiten numeros separados por comas, espacios, punto y coma o saltos de linea.");
-        }
-
-        if (errors.Count > 0)
-        {
-            return CalculationResult<IReadOnlyList<double>>.Failure(errors);
-        }
-
-        return CalculationResult<IReadOnlyList<double>>.Success(parsedValues.Select(item => item.Value).ToArray());
+        return SampleTextParser.TryParseList(rawValues, nameof(TStudentInputViewModel.RawValues));
     }
 
     public CalculationResult<TStudentResultViewModel> TryCalculate(TStudentCalculationRequest request)
@@ -373,174 +342,18 @@ public class TStudentService : ITStudentService
         return builder.ToString();
     }
 
-    private static double StudentTPdf(double x, int degreesOfFreedom)
-    {
-        var v = degreesOfFreedom;
-        var logNumerator = LogGamma((v + 1d) / 2d);
-        var logDenominator = 0.5d * Math.Log(v * Math.PI) + LogGamma(v / 2d);
-        var logPower = -((v + 1d) / 2d) * Math.Log(1d + ((x * x) / v));
-        return Math.Exp(logNumerator - logDenominator + logPower);
-    }
+    // Delegacion: la implementacion vive en StatMath (material compartido).
+    private static double StudentTPdf(double x, int degreesOfFreedom) => StatMath.StudentTPdf(x, degreesOfFreedom);
 
-    private static double StudentTCdf(double t, int degreesOfFreedom)
-    {
-        if (t == 0d)
-        {
-            return 0.5d;
-        }
+    private static double StudentTCdf(double t, int degreesOfFreedom) => StatMath.StudentTCdf(t, degreesOfFreedom);
 
-        var v = degreesOfFreedom;
-        var x = v / (v + (t * t));
-        var beta = RegularizedIncompleteBeta(x, v / 2d, 0.5d);
-        return t > 0d ? 1d - (0.5d * beta) : 0.5d * beta;
-    }
+    private static double InverseStudentTCdf(double probability, int degreesOfFreedom) => StatMath.InverseStudentTCdf(probability, degreesOfFreedom);
 
-    private static double InverseStudentTCdf(double probability, int degreesOfFreedom)
-    {
-        if (probability <= 0d)
-        {
-            return double.NegativeInfinity;
-        }
+    private static double RegularizedIncompleteBeta(double x, double a, double b) => StatMath.RegularizedIncompleteBeta(x, a, b);
 
-        if (probability >= 1d)
-        {
-            return double.PositiveInfinity;
-        }
+    private static double BetaContinuedFraction(double x, double a, double b) => StatMath.BetaContinuedFraction(x, a, b);
 
-        var lower = -50d;
-        var upper = 50d;
-
-        for (var iteration = 0; iteration < 120; iteration++)
-        {
-            var middle = (lower + upper) / 2d;
-            var cdf = StudentTCdf(middle, degreesOfFreedom);
-
-            if (cdf < probability)
-            {
-                lower = middle;
-            }
-            else
-            {
-                upper = middle;
-            }
-        }
-
-        return (lower + upper) / 2d;
-    }
-
-    private static double RegularizedIncompleteBeta(double x, double a, double b)
-    {
-        if (x <= 0d)
-        {
-            return 0d;
-        }
-
-        if (x >= 1d)
-        {
-            return 1d;
-        }
-
-        var bt = Math.Exp(LogGamma(a + b) - LogGamma(a) - LogGamma(b) + (a * Math.Log(x)) + (b * Math.Log(1d - x)));
-
-        if (x < (a + 1d) / (a + b + 2d))
-        {
-            return bt * BetaContinuedFraction(x, a, b) / a;
-        }
-
-        return 1d - (bt * BetaContinuedFraction(1d - x, b, a) / b);
-    }
-
-    private static double BetaContinuedFraction(double x, double a, double b)
-    {
-        const int maxIterations = 200;
-        const double epsilon = 3e-14;
-        const double tiny = 1e-30;
-
-        var qab = a + b;
-        var qap = a + 1d;
-        var qam = a - 1d;
-        var c = 1d;
-        var d = 1d - ((qab * x) / qap);
-
-        if (Math.Abs(d) < tiny)
-        {
-            d = tiny;
-        }
-
-        d = 1d / d;
-        var h = d;
-
-        for (var m = 1; m <= maxIterations; m++)
-        {
-            var m2 = 2 * m;
-            var aa = (m * (b - m) * x) / ((qam + m2) * (a + m2));
-            d = 1d + (aa * d);
-            if (Math.Abs(d) < tiny)
-            {
-                d = tiny;
-            }
-
-            c = 1d + (aa / c);
-            if (Math.Abs(c) < tiny)
-            {
-                c = tiny;
-            }
-
-            d = 1d / d;
-            h *= d * c;
-
-            aa = -((a + m) * (qab + m) * x) / ((a + m2) * (qap + m2));
-            d = 1d + (aa * d);
-            if (Math.Abs(d) < tiny)
-            {
-                d = tiny;
-            }
-
-            c = 1d + (aa / c);
-            if (Math.Abs(c) < tiny)
-            {
-                c = tiny;
-            }
-
-            d = 1d / d;
-            var delta = d * c;
-            h *= delta;
-
-            if (Math.Abs(delta - 1d) < epsilon)
-            {
-                break;
-            }
-        }
-
-        return h;
-    }
-
-    private static double LogGamma(double value)
-    {
-        double[] coefficients =
-        [
-            76.18009172947146d,
-            -86.50532032941677d,
-            24.01409824083091d,
-            -1.231739572450155d,
-            0.001208650973866179d,
-            -0.000005395239384953d
-        ];
-
-        var x = value;
-        var y = value;
-        var tmp = x + 5.5d;
-        tmp -= (x + 0.5d) * Math.Log(tmp);
-        var series = 1.000000000190015d;
-
-        foreach (var coefficient in coefficients)
-        {
-            y += 1d;
-            series += coefficient / y;
-        }
-
-        return -tmp + Math.Log(2.5066282746310005d * series / x);
-    }
+    private static double LogGamma(double value) => StatMath.LogGamma(value);
 
     private static bool NearlyEquals(double left, double right)
     {

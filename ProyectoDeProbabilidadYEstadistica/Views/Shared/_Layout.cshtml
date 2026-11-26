@@ -1,7 +1,7 @@
 ﻿@{
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
     var action = ViewContext.RouteData.Values["action"]?.ToString();
-    var isToolsSection = controller is "Variance" or "Density" or "StandardNormal" or "TStudent" or "ExpectedValue" or "NegativeBinomial";
+    var isToolsSection = controller is "Variance" or "Density" or "StandardNormal" or "TStudent" or "ExpectedValue" or "NegativeBinomial" or "SampleSize" or "Anova" or "SimpleRegression" or "MultipleRegression";
     var isGamesSection = controller == "Games";
 }
 <!DOCTYPE html>
@@ -68,6 +68,18 @@
                                 </li>
                                 <li>
                                     <a class="dropdown-item @(controller == "NegativeBinomial" ? "active" : null)" asp-area="" asp-controller="NegativeBinomial" asp-action="Index">Binomial negativa</a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item @(controller == "SampleSize" ? "active" : null)" asp-area="" asp-controller="SampleSize" asp-action="Index">Tamano de muestra</a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item @(controller == "Anova" ? "active" : null)" asp-area="" asp-controller="Anova" asp-action="Index">Anova</a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item @(controller == "SimpleRegression" ? "active" : null)" asp-area="" asp-controller="SimpleRegression" asp-action="Index">Regresion simple</a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item @(controller == "MultipleRegression" ? "active" : null)" asp-area="" asp-controller="MultipleRegression" asp-action="Index">Regresion multiple</a>
                                 </li>
                             </ul>
                         </li>
